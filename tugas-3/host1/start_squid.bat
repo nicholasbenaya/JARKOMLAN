@@ -1,6 +1,7 @@
 @echo off
 title Squid Caching Proxy (Host 1 - Port 3128)
 color 0D
+cd /d "%~dp0"
 echo ========================================================
 echo   SQUID CACHING PROXY SERVER (HOST 1 - PORT 3128)
 echo ========================================================

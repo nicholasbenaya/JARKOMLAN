@@ -139,9 +139,9 @@ flowchart TB
 1. Di Laptop Host 2, buka folder `tugas-3\host2\`
 2. Double-click file:
    👉 **`start_origin_server.bat`** (aktif di port `8080`).
-3. Jika Host 2 di rumah terpisah, buka tunnel untuk port 8080 di Host 2:
-   * Double-click `start_tunnel_online.bat` $\rightarrow$ pilih opsi `3`.
-   * Salin URL Origin publik yang muncul (misal: `https://origin-jarkom.free.pinggy.link`).
+3. Jika Host 2 di rumah terpisah (mode daring), buka tunnel untuk port 8080 di Host 2:
+   * Double-click 👉 **`start_tunnel_origin.bat`** (atau `start_tunnel_online.bat` lalu pilih opsi `3`).
+   * Salin URL Origin publik HTTPS yang muncul (misal: `https://origin-jarkom.free.pinggy.link`).
 
 ---
 

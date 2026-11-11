@@ -1,6 +1,7 @@
 @echo off
 title Reverse Proxy & Load Balancer (Host 1 - Port 80)
 color 0B
+cd /d "%~dp0"
 echo ========================================================
 echo   REVERSE PROXY & LOAD BALANCER (HOST 1 - PORT 80)
 echo   Meneruskan lalu lintas ke 4 Backend Server di Host 2
