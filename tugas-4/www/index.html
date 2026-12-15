@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARKOMLAN Tugas 4: Uji HTTP vs HTTPS</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --border: #d6d3d1;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --http-bg: #ffedd5;
+      --http-ink: #9a3412;
+      --https-bg: #dcfce7;
+      --https-ink: #166534;
+      --error-bg: #fee2e2;
+      --error-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status-bar {
+      padding: 14px 16px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-http {
+      background: var(--http-bg);
+      color: var(--http-ink);
+      border-color: #fdba74;
+    }
+
+    .status-https {
+      background: var(--https-bg);
+      color: var(--https-ink);
+      border-color: #86efac;
+    }
+
+    .switch-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .switch-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .switch-links a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    button[type="submit"] {
+      min-height: 44px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button[type="submit"]:hover {
+      background: var(--accent-hover);
+    }
+
+    a:focus-visible,
+    input:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .form-error {
+      display: none;
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--error-bg);
+      color: var(--error-ink);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Apache HTTP vs HTTPS (OpenSSL)</h1>
+      <p class="subtitle">Halaman uji capture Wireshark port 80 (plaintext) dan port 443 (terenkripsi TLS).</p>
+    </header>
+
+    <section aria-label="Status protokol aktif">
+      <div id="protocol-status" class="status-bar status-http">
+        Mendeteksi protokol aktif...
+      </div>
+
+      <nav class="switch-links" aria-label="Pindah protokol">
+        <a id="link-http" href="http://localhost/">Buka via HTTP (Port 80)</a>
+        <a id="link-https" href="https://localhost/">Buka via HTTPS (Port 443)</a>
+      </nav>
+    </section>
+
+    <section class="panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">Form Uji Kirim Data (POST)</h2>
+      <p class="subtitle" style="margin-bottom: 16px;">
+        Kirim kredensial dummy lewat HTTP lalu ulangi lewat HTTPS sambil merekam paket di Wireshark.
+      </p>
+
+      <div id="form-error" class="form-error" role="alert"></div>
+
+      <form id="demo-form" action="/cgi-bin/login.sh" method="post" novalidate>
+        <div class="field">
+          <label for="username">Username (dummy)</label>
+          <input id="username" name="username" type="text" placeholder="contoh: mahasiswa_jarkom" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password (dummy)</label>
+          <input id="password" name="password" type="password" placeholder="contoh: rahasia123" autocomplete="current-password" required>
+        </div>
+        <button id="submit-btn" type="submit">Kirim Data Uji</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="team-heading">
+      <h2 id="team-heading">Identitas Kelompok</h2>
+      <ul>
+        <li>Nicholas Benaya (5024241050)</li>
+        <li>Dzaky Haady (5024241076)</li>
+        <li>Alvis Shohan Fawwaz Nizar (5024241019)</li>
+        <li>Muhammad Sayyid Tsabit (5024241013)</li>
+      </ul>
+    </section>
+
+    <footer>
+      Praktikum Jaringan Komputer dan LAN (JARKOMLAN), Tugas 4 (Apache + OpenSSL Docker).
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var isHttps = window.location.protocol === "https:";
+      var host = window.location.hostname || "localhost";
+
+      var statusEl = document.getElementById("protocol-status");
+      statusEl.className = "status-bar " + (isHttps ? "status-https" : "status-http");
+      statusEl.textContent = isHttps
+        ? "Protokol aktif: HTTPS (Port 443) - Trafik terenkripsi TLS (sertifikat OpenSSL)."
+        : "Protokol aktif: HTTP (Port 80) - Trafik tidak terenkripsi (plaintext terbaca di Wireshark).";
+
+      document.getElementById("link-http").href = "http://" + host + "/";
+      document.getElementById("link-https").href = "https://" + host + "/";
+
+      var form = document.getElementById("demo-form");
+      var errorEl = document.getElementById("form-error");
+      var submitBtn = document.getElementById("submit-btn");
+
+      form.addEventListener("submit", function (event) {
+        var user = document.getElementById("username").value.trim();
+        var pass = document.getElementById("password").value.trim();
+        if (!user || !pass) {
+          event.preventDefault();
+          errorEl.textContent = "Isi username dan password dummy terlebih dahulu sebelum mengirim.";
+          errorEl.classList.add("visible");
+          return;
+        }
+        errorEl.classList.remove("visible");
+        submitBtn.textContent = "Mengirim...";
+      });
+    })();
+  </script>
+</body>
+</html>

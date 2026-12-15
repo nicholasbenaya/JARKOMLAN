@@ -1,0 +1,7 @@
+services:
+  apache_https:
+    build: .
+    container_name: jarkom-apache-https
+    ports:
+      - "80:80"
+      - "443:443"

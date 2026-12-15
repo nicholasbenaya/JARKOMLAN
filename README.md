@@ -50,3 +50,13 @@ Repositori ini memuat seluruh implementasi, arsitektur sistem, dokumentasi tekni
   - ⚡ **[tugas-3/start_tunnel_online.bat](tugas-3/start_tunnel_online.bat)** — Skrip otomasi 1-klik membuka tunnel publik internet.
   - 📁 **`tugas-3/host1/`** — Script backend cluster (`server_node.py`, `start_cluster.ps1`), Docker Node 4, dan Squid Proxy.
   - 📁 **`tugas-3/host2/`** — Konfigurasi Nginx Reverse Proxy, Origin Web Server, dan skrip benchmarking dummy load test.
+
+---
+
+### 📂 [Tugas 4: Apache HTTPS (OpenSSL), Nmap, & Analisis Wireshark Port 80 vs 443](tugas-4/README.md)
+* **Topik:** Deployment web server **Apache + OpenSSL** berbasis Docker pada port **80 (HTTP)** dan **443 (HTTPS)** untuk perbandingan capture paket *plaintext* vs *encrypted TLS* di **Wireshark**, port scanning dengan **Nmap**, serta uji akses lintas jaringan menggunakan **Tailscale**.
+* **Dokumentasi Terkait:**
+  - 📘 **[tugas-4/README.md](tugas-4/README.md)**: dokumentasi teknis Docker Apache + OpenSSL, perintah Nmap, Wireshark, dan Tailscale.
+  - 📋 **[tugas-4/PANDUAN_DEMO_TIM.md](tugas-4/PANDUAN_DEMO_TIM.md)**: panduan lengkap untuk seluruh anggota tim (pembagian peran 4 orang, langkah demo di PC Lt. 9, troubleshooting, dan Q&A dosen).
+  - 🐳 **`tugas-4/Dockerfile` & `tugas-4/docker-compose.yml`**: Container Apache 2.4 + OpenSSL siap jalan.
+  - 🧪 **`tugas-4/test_demo.ps1`**: Skrip verifikasi otomatis HTTP, HTTPS, POST form, dan sertifikat SSL.
