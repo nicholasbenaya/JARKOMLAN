@@ -42,13 +42,22 @@ flowchart LR
 
 ## 2. Persiapan Sebelum Giliran Demo
 
-Setiap anggota yang ikut operasi wajib melakukan ini sebelum demo dimulai:
-1. Ambil versi terbaru dari repo:
-   ```bash
-   git pull origin main
-   ```
+Setiap anggota yang ikut operasi (dan di PC Server Lt. 9) wajib melakukan ini sebelum demo dimulai:
+1. **Ambil source repo dari GitHub** (berisi `Dockerfile`, `docker-compose.yml`, config Apache, dan halaman uji):
+   - Jika belum pernah clone di perangkat tersebut (misalnya pertama kali di PC Lt. 9):
+     ```bash
+     git clone https://github.com/nicholasbenaya/JARKOMLAN.git
+     cd JARKOMLAN/tugas-4
+     ```
+   - Jika sudah pernah clone sebelumnya, cukup update:
+     ```bash
+     cd JARKOMLAN
+     git pull origin main
+     cd tugas-4
+     ```
+   *(Catatan: perintah `docker compose up -d --build` akan membangun Docker image langsung dari `Dockerfile` di repo ini, sehingga butuh koneksi internet saat build pertama untuk mengunduh base image `httpd:2.4-alpine` dan paket `openssl`.)*
 2. Pastikan tools berikut sudah siap:
-   - **Di Server (PC Lt. 9 / VM Server):** Docker & Docker Compose.
+   - **Di Server (PC Lt. 9 / VM Server):** Git, Docker, & Docker Compose.
    - **Di Client (VM Client / Laptop sendiri):** Browser, **Wireshark**, dan **Nmap**.
    - **Jika uji jarak jauh dari laptop pribadi ke PC Lt. 9:** **Tailscale** terpasang dan aktif di kedua perangkat.
 
