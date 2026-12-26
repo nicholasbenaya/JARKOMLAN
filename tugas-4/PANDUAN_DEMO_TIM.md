@@ -69,12 +69,17 @@ Supaya tidak bingung saat maju di depan dosen, bagi peran berikut:
 
 ## 4. Langkah Demo Urut (Step-by-Step di PC Lt. 9)
 
-### Langkah 1: Pastikan Server Kelompok Sebelumnya Sudah Mati
-Cek apakah masih ada container yang memakai port `80` atau `443`:
+### Langkah 1: Pastikan Port 80 & 443 Tidak Bentrok
+Cek container Docker maupun service OS (misalnya `nginx` bawaan Ubuntu) yang sedang memakai port `80` atau `443`:
 ```bash
+sudo ss -tlnp | grep -E ':80|:443'
 docker ps
 ```
-Jika port `80`/`443` masih dipakai container kelompok sebelumnya, minta mereka mematikannya terlebih dahulu agar tidak bentrok.
+- Jika port `80`/`443` masih dipakai container kelompok sebelumnya, minta mereka mematikannya terlebih dahulu (`docker compose down`).
+- Jika yang memakai port `80` hanya service `nginx` bawaan Ubuntu (bukan sedang dipakai kelompok lain), hentikan sementara:
+  ```bash
+  sudo systemctl stop nginx
+  ```
 
 ### Langkah 2: Nyalakan Server Kelompok Kita
 Masuk ke folder `tugas-4/` lalu jalankan container:
@@ -140,24 +145,49 @@ Setelah dosen selesai menilai, **wajib matikan container** supaya kelompok berik
 ```bash
 docker compose down
 ```
+*(Jika di Langkah 1 tadi sempat menghentikan `nginx` default lab dan lab memerlukannya aktif kembali, jalankan `sudo systemctl start nginx`.)*
 
 ---
 
-## 5. Cara Uji Coba Mandiri dari Laptop Sendiri via Tailscale
+## 5. Cara Uji Coba Mandiri (Lokal Laptop Sendiri & Remote Tailscale)
 
-1. Install & login **Tailscale** di PC Server (Lt. 9) dan di laptop pribadimu.
-2. Di PC Server, nyalakan container (`docker compose up -d --build`) lalu cek IP Tailscale-nya:
-   ```bash
-   tailscale ip -4
+### A. Uji Lokal di Laptop Sendiri (1 Perangkat)
+1. Buka **Docker Desktop** sampai statusnya *Engine running*.
+2. Pastikan Wireshark sudah terpasang dengan **Npcap** (centang opsi **Support loopback traffic** saat instalasi).
+3. Jalankan server dan verifikasi otomatis dari folder `tugas-4/`:
+   ```powershell
+   docker compose up -d --build
+   .\test_demo.ps1
    ```
-3. Dari laptop pribadimu, ganti `<IP_SERVER>` dengan IP `100.x.y.z` tadi:
-   - Buka `http://100.x.y.z/` dan `https://100.x.y.z/` di browser.
-   - Jalankan `nmap -sV -p 80,443 100.x.y.z`.
-   - Buka Wireshark, pilih interface **Tailscale**, lalu lakukan capture langkah 5 dan 6 di atas.
-   - Bisa juga jalankan tes cepat otomatis dari folder `tugas-4/`:
+4. Scan port lokal dengan Nmap:
+   ```powershell
+   nmap -sV -p 80,443 127.0.0.1
+   ```
+5. Buka **Wireshark**, pilih **Adapter for loopback traffic capture**, pasang filter `tcp.port == 80 || tcp.port == 443`, lalu lakukan Langkah 5 dan 6 (akses `http://localhost/` dan `https://localhost/`).
+6. Matikan kembali setelah selesai: `docker compose down`.
+
+### B. Uji Jarak Jauh ke PC Server Lt. 9 via Tailscale & SSH
+1. Install & login **Tailscale** di PC Server (Lt. 9) dan di laptop pribadimu.
+2. Catat IP Tailscale PC Server (`100.x.y.z` dari `tailscale ip -4`).
+3. Masuk ke PC Server lewat SSH dengan **wajib menyertakan username Linux tujuan** (jangan `ssh <IP>` saja karena Windows akan mengirim username lokal dan ditolak policy Tailscale SSH):
+   ```bash
+   ssh <username_linux>@<IP_TAILSCALE_SERVER>
+   ```
+4. Di PC Server, cek konflik port (`sudo ss -tlnp | grep -E ':80|:443'` dan `docker ps`), lalu jalankan `docker compose up -d --build` di folder `tugas-4/`.
+5. Dari laptop pribadimu, ganti `<IP_SERVER>` dengan IP Tailscale server tadi:
+   - Buka `http://<IP_TAILSCALE_SERVER>/` dan `https://<IP_TAILSCALE_SERVER>/` di browser.
+   - Jalankan `nmap -sV -p 80,443 <IP_TAILSCALE_SERVER>`.
+   - Buka Wireshark, pilih interface **Tailscale**, lalu lakukan capture Langkah 5 dan 6 di atas.
+   - Jalankan tes cepat otomatis dari folder `tugas-4/`:
      ```powershell
-     .\test_demo.ps1 -TargetHost 100.x.y.z
+     .\test_demo.ps1 -TargetHost <IP_TAILSCALE_SERVER>
      ```
+6. Jika hasil Nmap port `443` berstatus **`filtered`** (diblokir firewall, bukan `closed`), buka port di server dengan:
+   ```bash
+   sudo ufw status
+   sudo ufw allow 443/tcp
+   ```
+7. Selesai uji coba, matikan container di server (`docker compose down`).
 
 ---
 
@@ -165,9 +195,11 @@ docker compose down
 
 | Masalah | Penyebab | Solusi |
 |---|---|---|
-| `Bind for 0.0.0.0:80 failed: port is already allocated` | Port `80` atau `443` masih dipakai container/aplikasi lain (kelompok sebelumnya atau Nginx Tugas 3). | Cek `docker ps`, matikan container lain dengan `docker stop <nama_container>` atau `docker compose down`. |
+| Nmap menampilkan `443/tcp closed` (dan `80/tcp open nginx`) | Paket sudah tembus firewall, tetapi container Apache HTTPS belum menyala di port 443 dan Nginx masih memegang port 80. | SSH ke server, cek `sudo ss -tlnp \| grep -E ':80\|:443'` dan `docker ps`. Hentikan `nginx` hanya jika bukan milik kelompok lain (`sudo systemctl stop nginx`), lalu jalankan `docker compose up -d --build`. |
+| `tailscale: tailnet policy does not permit you to SSH as user "..."` | Menjalankan `ssh <IP>` tanpa username, sehingga SSH mengirim username lokal Windows/OS. | Sertakan username Linux server di depan `@`, contoh: `ssh jarkomlan@<IP_TAILSCALE_SERVER>`. Jika tetap ditolak, minta admin tailnet mengizinkan user tersebut. |
+| `Bind for 0.0.0.0:80 failed: port is already allocated` | Port `80` atau `443` masih dipakai container/aplikasi lain (kelompok sebelumnya, `nginx` Ubuntu, atau Nginx Tugas 3). | Cek `docker ps` dan `sudo ss -tlnp \| grep -E ':80\|:443'`. Matikan container lain (`docker compose down` / `docker stop`) atau pakai port sementara (misal `8080:80` & `8443:443`) jika hanya latihan. |
 | Browser muncul *Your connection is not private* saat buka HTTPS | Normal, karena sertifikat dibuat sendiri (*self-signed*) dengan OpenSSL, bukan dari CA publik. | Klik **Advanced** -> **Proceed**. Enkripsi TLS tetap berjalan normal. |
-| Wireshark kosong / tidak menangkap paket | Interface yang dipilih di Wireshark salah. | Hentikan capture, pilih ulang interface yang tepat (`Ethernet`/`Wi-Fi` untuk LAN, `Tailscale` untuk VPN Tailscale, `Npcap Loopback Adapter` untuk uji lokal `127.0.0.1`). |
+| Wireshark kosong / tidak menangkap paket | Interface yang dipilih di Wireshark salah. | Hentikan capture, pilih ulang interface yang tepat (`Ethernet`/`Wi-Fi` untuk LAN, `Tailscale` untuk VPN Tailscale, `Adapter for loopback traffic capture` untuk uji lokal `127.0.0.1`). |
 | Form POST di HTTP atau HTTPS error `500` | Line ending `cgi-bin/login.sh` berubah atau permission belum executable. | Jalankan ulang `docker compose up -d --build --force-recreate` (Dockerfile otomatis membersihkan CRLF dan `chmod +x`). |
 
 ---
