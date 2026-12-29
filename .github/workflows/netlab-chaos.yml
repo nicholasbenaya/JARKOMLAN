@@ -1,0 +1,45 @@
+name: netlab-chaos
+
+on:
+  push:
+    paths:
+      - "netlab-chaos/**"
+      - ".github/workflows/netlab-chaos.yml"
+  pull_request:
+    paths:
+      - "netlab-chaos/**"
+      - ".github/workflows/netlab-chaos.yml"
+  workflow_dispatch:
+
+jobs:
+  chaos-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run verifier unit tests
+        run: python -m unittest discover -s netlab-chaos -p "test_*.py" -v
+
+      - name: Validate Docker Compose configuration
+        run: docker compose -f netlab-chaos/docker-compose.yml config -q
+
+      - name: Start NetLab stack and wait for healthchecks
+        run: docker compose -f netlab-chaos/docker-compose.yml up -d --wait
+
+      - name: Run TLS, failover, recovery, and Squid cache verification
+        run: python netlab-chaos/verify_chaos.py
+
+      - name: Dump compose logs on failure
+        if: failure()
+        run: docker compose -f netlab-chaos/docker-compose.yml logs
+
+      - name: Tear down NetLab stack
+        if: always()
+        run: docker compose -f netlab-chaos/docker-compose.yml down -v

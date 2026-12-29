@@ -1,0 +1,103 @@
+services:
+  cert-gen:
+    image: alpine/openssl:3.3.2
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        openssl req -x509 -nodes -newkey rsa:2048 -days 365
+        -keyout /certs/server.key -out /certs/server.crt
+        -subj "/CN=netlab.local"
+        -addext "subjectAltName=DNS:netlab.local,DNS:nginx-lb,DNS:localhost,IP:127.0.0.1" &&
+        chmod 644 /certs/server.crt /certs/server.key
+    volumes:
+      - tls_certs:/certs
+
+  upstream-1:
+    image: python:3.12-alpine
+    environment:
+      UPSTREAM_ID: upstream-1
+      PORT: "8000"
+    volumes:
+      - ./upstream_app.py:/app/upstream_app.py:ro
+    command: ["python", "/app/upstream_app.py"]
+    networks:
+      netlab_net:
+        ipv4_address: 10.250.28.11
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 1s
+
+  upstream-2:
+    image: python:3.12-alpine
+    environment:
+      UPSTREAM_ID: upstream-2
+      PORT: "8000"
+    volumes:
+      - ./upstream_app.py:/app/upstream_app.py:ro
+    command: ["python", "/app/upstream_app.py"]
+    networks:
+      netlab_net:
+        ipv4_address: 10.250.28.12
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 1s
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    depends_on:
+      cert-gen:
+        condition: service_completed_successfully
+      upstream-1:
+        condition: service_healthy
+      upstream-2:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NETLAB_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${NETLAB_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - tls_certs:/etc/nginx/certs:ro
+    networks:
+      netlab_net:
+        ipv4_address: 10.250.28.10
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 1s
+
+  squid-proxy:
+    image: ubuntu/squid:5.2-22.04_beta
+    depends_on:
+      nginx-lb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NETLAB_SQUID_PORT:-3128}:3128"
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+    networks:
+      netlab_net:
+        ipv4_address: 10.250.28.20
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/3128'"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+      start_period: 2s
+
+volumes:
+  tls_certs:
+
+networks:
+  netlab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.250.28.0/24
